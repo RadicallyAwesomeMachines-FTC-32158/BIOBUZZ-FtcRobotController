@@ -34,6 +34,7 @@ import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotor;
+import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.IMU;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.hardware.ServoController;
@@ -57,7 +58,9 @@ public class MainTeleOp extends LinearOpMode {
     private CRServo crServo_Left;
     private CRServo crServo_Right;
     private CRServo crServo_paddle;
-    private DcMotor flyWheel = null;
+    private DcMotorEx flyWheel = null;
+    double oldflywheelDist = 0;
+    double oldtime = 0;
 
     @Override
     public void runOpMode() {
@@ -72,7 +75,7 @@ public class MainTeleOp extends LinearOpMode {
         crServo_Left = hardwareMap.get(CRServo.class, "servo_right");
         crServo_Right = hardwareMap.get(CRServo.class, "servo_left");
         crServo_paddle = hardwareMap.get(CRServo.class, "servo_paddle");
-        flyWheel = hardwareMap.get(DcMotor.class, "Flywheel_Motor");
+        flyWheel = hardwareMap.get(DcMotorEx.class, "Flywheel_Motor");
 
 
         frontLeftDrive.setDirection(DcMotor.Direction.REVERSE);
@@ -86,7 +89,7 @@ public class MainTeleOp extends LinearOpMode {
         frontRightDrive.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         backLeftDrive.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         backRightDrive.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
-
+        flyWheel.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
 
 
         // Wait for the game to start (driver presses START)
@@ -105,7 +108,7 @@ public class MainTeleOp extends LinearOpMode {
 
         imu.resetYaw();
         waitForStart();
-
+        boolean IntakeToggle = false;
 
 
         // run until the end of the match (driver presses STOP)
@@ -120,28 +123,36 @@ public class MainTeleOp extends LinearOpMode {
             double rotX = x * Math.cos(-botHeading) - y * Math.sin(-botHeading);
             double rotY = x * Math.sin(-botHeading) + y * Math.cos(-botHeading);
 
-            rotX = rotX * 1.05;
+            rotX = rotX * 1.1;
 
-            if (gamepad1.a) {
-                if (flyWheel.getPower() == 0.0) {
-                    flyWheel.setPower(0.46);
-                    if (gamepad1.y) {
-                        crServo_Left.setPower(-0.25);
-                        crServo_Right.setPower(0.25);
-                        Intake_Motor.setPower(-0.7);
-                    }
-                    else {
-                        crServo_Left.setPower(0.25);
-                        crServo_Right.setPower(-0.25);
-                        Intake_Motor.setPower(0.7);
-                    }
-                } else {
-                    crServo_Left.setPower(0.0);
-                    crServo_Right.setPower(0.0);
-                    Intake_Motor.setPower(0.0);
-                    flyWheel.setPower(0.0);
+            if (gamepad1.aWasPressed()) {
+                IntakeToggle = !IntakeToggle;
+            }
+
+
+            if (IntakeToggle) {
+                flyWheel.setPower(pid(0.012, 0.007, oldflywheelDist, oldtime, 1133.5 - flyWheel.getVelocity(), runtime.milliseconds()));
+                if (gamepad1.y) {
+                    crServo_Left.setPower(-0.25);
+                    crServo_Right.setPower(0.25);
+                    Intake_Motor.setPower(-1);
+                }
+                else {
+                    crServo_Left.setPower(0.25);
+                    crServo_Right.setPower(-0.25);
+                    Intake_Motor.setPower(1);
                 }
             }
+            else {
+                crServo_Left.setPower(0.0);
+                crServo_Right.setPower(0.0);
+                Intake_Motor.setPower(0.0);
+                flyWheel.setPower(0.0);
+
+            }
+
+            oldtime = runtime.milliseconds();
+            oldflywheelDist = 1139 - flyWheel.getVelocity();
 
             if (gamepad1.right_trigger_pressed) {
                 crServo_paddle.setPower(-1);
@@ -174,5 +185,14 @@ public class MainTeleOp extends LinearOpMode {
             telemetry.addData("BR Encoder", backRightDrive.getCurrentPosition());
             telemetry.update();
         }
+    }
+    public double pid(double proportion, double dampening, double distOld, double tOld, double distNew, double tNew) {
+
+        double p = distNew * proportion;
+
+        double vel = (distNew - distOld)/(tNew-tOld);
+        double d = -vel * dampening;
+
+        return p + d;
     }
 }
