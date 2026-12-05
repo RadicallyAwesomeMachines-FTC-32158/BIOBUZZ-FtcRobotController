@@ -181,8 +181,8 @@ public class MainAuto2 extends LinearOpMode {
         waitForStart();
         runtime.reset();
 
-        move("f", 7);
-        //move("l", 0.3);
+        move("f", 3);
+        move("l", 0.3);
         //move("b", 0.3);
         //move("l", 0.3);
 
