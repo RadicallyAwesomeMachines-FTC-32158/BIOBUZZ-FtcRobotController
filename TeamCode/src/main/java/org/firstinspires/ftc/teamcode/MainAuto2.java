@@ -57,37 +57,54 @@ public class MainAuto2 extends LinearOpMode {
     private static final double TICKS_PER_REV = 537.7;
     private double speed = 0.5;
     private int count = 0;
-    private double robotRunTime = 0.0;
     private double LastFlywheelVelocity = 0.0;
     private static double CalcFlywheelVel(double rpm)
     {
         return (rpm / 60.0) * 2 * Math.PI;
     }
 
+    // The launch method will automatically fire 4 balls, always spinning the flywheel. It should stop after 4 and stop transfer
+    // when another ball is loaded. Not sure if we should use radians or ticks for velocity.
     public void launch() {
-        double fwv = CalcFlywheelVel(3000);
-        flyWheel.setVelocity(3.4, AngleUnit.RADIANS);
-        if (flyWheel.getVelocity() < LastFlywheelVelocity) {
-            count += 1;
-        }
-        while (true && robotRunTime <= 20.0) {
-            robotRunTime = runtime.seconds();
-            telemetry.addData("Flywheel Velocity", flyWheel.getVelocity());
-            telemetry.addData("Shot count", count);
+        // 1. Define clear thresholds so target > fire > drop
+        final double TARGET_VELOCITY = 1000.0;
+        final double FIRE_THRESHOLD = 950.0;
+        final double DROP_THRESHOLD = 700.0;
+        final int MAX_SHOTS = 4;
+        final double TIMEOUT_SECONDS = 20.0;
+
+        // 2. Initialize state and reset counters
+        flyWheel.setVelocity(TARGET_VELOCITY);
+        runtime.reset();
+        count = 0;
+        boolean launching = false;
+
+        while (opModeIsActive() && runtime.seconds() <= TIMEOUT_SECONDS && count < MAX_SHOTS) {
+            // 3. Read hardware velocity once per loop cycle
+            double currentVelocity = flyWheel.getVelocity();
+
+            // Feed when flywheel is up to speed
+            if (currentVelocity >= FIRE_THRESHOLD && !launching) {
+                crServo_paddle.setPower(-1.0);
+                launching = true;
+            }
+            // Stop feeding and count the shot when velocity dips
+            else if (currentVelocity < DROP_THRESHOLD && launching) {
+                crServo_paddle.setPower(0.0);
+                launching = false;
+                count++;
+            }
+
+            // 4. Update telemetry using cached values
+            telemetry.addData("Time Elapsed", "%.1f s", runtime.seconds());
+            telemetry.addData("Flywheel Velocity", "%.0f", currentVelocity);
+            telemetry.addData("Shot Count", "%d / %d", count, MAX_SHOTS);
             telemetry.update();
-
-            if (flyWheel.getVelocity() < 1200 && flyWheel.getVelocity() > 870) {
-                crServo_paddle.setPower(-1);
-            } else {
-                crServo_paddle.setPower(0);
-
-            }
-            if (count >= 4 || robotRunTime >= 20)
-            {
-                break;
-            }
-            double LastFlywheelVelocity = flyWheel.getVelocity();
         }
+
+        // 5. Ensure all actuators stop safely on exit or timeout
+        crServo_paddle.setPower(0.0);
+        flyWheel.setVelocity(0.0);
     }
 
     public void move(String direction, double rev) {
@@ -233,7 +250,7 @@ public class MainAuto2 extends LinearOpMode {
 
         // number of revolutions the wheels will rotate
 
-        while (opModeIsActive()) {
+       while (opModeIsActive()) {
             /*
             telemetry.addData("Status", "Run Time: " + runtime.toString());
             telemetry.addData("Front left/Right", "%4.2f, %4.2f", frontLeftPower, frontRightPower);
