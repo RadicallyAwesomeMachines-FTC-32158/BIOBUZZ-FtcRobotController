@@ -130,7 +130,7 @@ public class MainTeleOp extends LinearOpMode {
 
 
             if (IntakeToggle) {
-                flyWheel.setPower(pid(0.012, 0.007, oldflywheelDist, oldtime, 1133.5 - flyWheel.getVelocity(), runtime.milliseconds()));
+                flyWheel.setPower(pid(0.012, 0.007, oldflywheelDist, oldtime, 1112 - flyWheel.getVelocity(), runtime.milliseconds()));
                 if (gamepad1.y) {
                     crServo_Left.setPower(-0.25);
                     crServo_Right.setPower(0.25);
