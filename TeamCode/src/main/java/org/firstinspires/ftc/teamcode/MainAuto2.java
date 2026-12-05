@@ -56,6 +56,8 @@ public class MainAuto2 extends LinearOpMode {
     private DcMotorEx flyWheel = null;
     private static final double TICKS_PER_REV = 537.7;
     private double speed = 0.5;
+    private int count = 0;
+    private double robotRunTime = 0.0;
 
     private static double CalcFlywheelVel(double rpm)
     {
@@ -64,14 +66,20 @@ public class MainAuto2 extends LinearOpMode {
 
     public void launch() {
         double fwv = CalcFlywheelVel(3000);
-        flyWheel.setVelocity(4.6, AngleUnit.RADIANS);
-        while (true) {
+        flyWheel.setVelocity(4, AngleUnit.RADIANS);
+        while (true && robotRunTime <= 20.0) {
+            robotRunTime = runtime.seconds();
             telemetry.addData("Flywheel Velocity", flyWheel.getVelocity());
             telemetry.update();
-            if (flyWheel.getVelocity() < 1200 && flyWheel.getVelocity() > 1100) {
+            if (flyWheel.getVelocity() < 1200 && flyWheel.getVelocity() > 1000) {
                 crServo_paddle.setPower(-1);
             } else {
                 crServo_paddle.setPower(0);
+                count += 1;
+            }
+            if (count >= 4)
+            {
+                break;
             }
         }
     }
@@ -195,7 +203,6 @@ public class MainAuto2 extends LinearOpMode {
         Intake_Motor.setDirection(DcMotor.Direction.FORWARD);
         flyWheel.setDirection(DcMotor.Direction.FORWARD);
 
-        launch();
 
         // Wait for the game to start (driver presses START)
         telemetry.addData("Status", "Initialized");
@@ -205,6 +212,7 @@ public class MainAuto2 extends LinearOpMode {
         waitForStart();
         runtime.reset();
 
+        launch();
         //move("f", 7);
         //move("l", 0.3);
         //move("b", 0.3);
