@@ -29,18 +29,21 @@
 
 package org.firstinspires.ftc.teamcode;
 
+import com.qualcomm.hardware.rev.RevHubOrientationOnRobot;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotor;
+import com.qualcomm.robotcore.hardware.IMU;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.hardware.ServoController;
 import com.qualcomm.robotcore.hardware.ServoControllerEx;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
+import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 
 
-@TeleOp(name="MainOpMode", group="Linear OpMode")
+@TeleOp(name="MainTeleOp", group="Linear OpMode")
 // @Disabled
 public class MainTeleOp extends LinearOpMode {
 
@@ -71,7 +74,6 @@ public class MainTeleOp extends LinearOpMode {
         crServo_paddle = hardwareMap.get(CRServo.class, "servo_paddle");
         flyWheel = hardwareMap.get(DcMotor.class, "Flywheel_Motor");
 
-
         frontLeftDrive.setDirection(DcMotor.Direction.REVERSE);
         backLeftDrive.setDirection(DcMotor.Direction.REVERSE);
         frontRightDrive.setDirection(DcMotor.Direction.FORWARD);
@@ -79,28 +81,59 @@ public class MainTeleOp extends LinearOpMode {
         Intake_Motor.setDirection(DcMotor.Direction.FORWARD);
         flyWheel.setDirection(DcMotor.Direction.FORWARD);
 
+        frontLeftDrive.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+        frontRightDrive.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+        backLeftDrive.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+        backRightDrive.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+
+
+
         // Wait for the game to start (driver presses START)
         telemetry.addData("Status", "Initialized");
         telemetry.update();
 
+        frontLeftDrive.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+        frontRightDrive.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+        backLeftDrive.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+        backRightDrive.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+
+        IMU imu = hardwareMap.get(IMU.class, "imu");
+        IMU.Parameters parameters = new IMU.Parameters(new RevHubOrientationOnRobot(RevHubOrientationOnRobot.LogoFacingDirection.RIGHT,
+                RevHubOrientationOnRobot.UsbFacingDirection.UP));
+        imu.initialize(parameters);
+
+        imu.resetYaw();
         waitForStart();
-        runtime.reset();
+
 
 
         // run until the end of the match (driver presses STOP)
         while (opModeIsActive()) {
             double max;
 
-            double axial = -gamepad1.left_stick_y;
-            double lateral = gamepad1.left_stick_x;
-            double yaw = gamepad1.right_stick_x;
+            double y = -gamepad1.left_stick_y;
+            double x = gamepad1.left_stick_x;
+            double rx = gamepad1.right_stick_x;
+
+            double botHeading = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.RADIANS);
+            double rotX = x * Math.cos(-botHeading) - y * Math.sin(-botHeading);
+            double rotY = x * Math.sin(-botHeading) + y * Math.cos(-botHeading);
+
+            rotX = rotX * 1.05;
 
             if (gamepad1.a) {
-                if (crServo_Left.getPower() == 0.0) {
-                    crServo_Left.setPower(0.25);
-                    crServo_Right.setPower(-0.25);
-                    Intake_Motor.setPower(1.0);
-                    flyWheel.setPower(0.55);
+                if (flyWheel.getPower() == 0.0) {
+                    flyWheel.setPower(0.46);
+                    if (gamepad1.y) {
+                        crServo_Left.setPower(-0.25);
+                        crServo_Right.setPower(0.25);
+                        Intake_Motor.setPower(-0.7);
+                    }
+                    else {
+                        crServo_Left.setPower(0.25);
+                        crServo_Right.setPower(-0.25);
+                        Intake_Motor.setPower(0.7);
+                    }
                 } else {
                     crServo_Left.setPower(0.0);
                     crServo_Right.setPower(0.0);
@@ -114,22 +147,13 @@ public class MainTeleOp extends LinearOpMode {
             } else {
                 crServo_paddle.setPower(0);
             }
+            double denominator = Math.max(Math.abs(rotY) + Math.abs(rotX) + Math.abs(rx), 1.0);
+            double frontLeftPower = (rotY + rotX + rx) / denominator;
+            double frontRightPower = (rotY - rotX -rx) / denominator;
+            double backLeftPower = (rotY - rotX + rx) / denominator;
+            double backRightPower = (rotY + rotX - rx) / denominator;
 
-            double frontLeftPower = axial + lateral + yaw;
-            double frontRightPower = axial - lateral - yaw;
-            double backLeftPower = axial - lateral + yaw;
-            double backRightPower = axial + lateral - yaw;
 
-            max = Math.max(Math.abs(frontLeftPower), Math.abs(frontRightPower));
-            max = Math.max(max, Math.abs(backLeftPower));
-            max = Math.max(max, Math.abs(backRightPower));
-
-            if (max > 1.0) {
-                frontLeftPower /= max;
-                frontRightPower /= max;
-                backLeftPower /= max;
-                backRightPower /= max;
-            }
 
             frontLeftDrive.setPower(frontLeftPower);
             frontRightDrive.setPower(frontRightPower);
@@ -143,6 +167,10 @@ public class MainTeleOp extends LinearOpMode {
             telemetry.addData("CRServo Power", "%5.2f", crServo_Right.getPower());
             telemetry.addData("CRServo Power", "%5.2f", crServo_Left.getPower());
             telemetry.addData("Paddle", "%5.2f", crServo_paddle.getPower());
+            telemetry.addData("FL Encoder", frontLeftDrive.getCurrentPosition());
+            telemetry.addData("FR Encoder", frontRightDrive.getCurrentPosition());
+            telemetry.addData("BL Encoder", backLeftDrive.getCurrentPosition());
+            telemetry.addData("BR Encoder", backRightDrive.getCurrentPosition());
             telemetry.update();
         }
     }
