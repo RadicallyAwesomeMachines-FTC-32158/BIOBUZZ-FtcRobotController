@@ -77,7 +77,6 @@ public class MainTeleOp extends LinearOpMode {
         crServo_paddle = hardwareMap.get(CRServo.class, "servo_paddle");
         flyWheel = hardwareMap.get(DcMotorEx.class, "Flywheel_Motor");
 
-
         frontLeftDrive.setDirection(DcMotor.Direction.REVERSE);
         backLeftDrive.setDirection(DcMotor.Direction.REVERSE);
         frontRightDrive.setDirection(DcMotor.Direction.FORWARD);
