@@ -54,22 +54,22 @@ public class MainAuto2 extends LinearOpMode {
     private CRServo crServo_Right;
     private CRServo crServo_paddle;
     private DcMotorEx flyWheel = null;
-    private static final double TICKS_PER_REV = 537.7;
+    private static final double TICKS_PER_REV_WHEELS = 537.7;
+    private static final double TICKS_PER_REV_FLYWHEEL = 28;
     private double speed = 0.5;
     private int count = 0;
     private double LastFlywheelVelocity = 0.0;
-    private static double CalcFlywheelVel(double rpm)
-    {
-        return (rpm / 60.0) * 2 * Math.PI;
-    }
+
+
+
 
     // The launch method will automatically fire 4 balls, always spinning the flywheel. It should stop after 4 and stop transfer
     // when another ball is loaded. Not sure if we should use radians or ticks for velocity.
     public void launch() {
         // 1. Define clear thresholds so target > fire > drop
-        final double TARGET_VELOCITY = 1000.0;
-        final double FIRE_THRESHOLD = 950.0;
-        final double DROP_THRESHOLD = 700.0;
+        final double TARGET_VELOCITY = MainTeleOp.TARGET_TICKS_PER_SECOND;
+        final double FIRE_THRESHOLD = TARGET_VELOCITY-50;
+        final double DROP_THRESHOLD = 50;
         final int MAX_SHOTS = 4;
         final double TIMEOUT_SECONDS = 20.0;
 
@@ -78,7 +78,7 @@ public class MainAuto2 extends LinearOpMode {
         runtime.reset();
         count = 0;
         boolean launching = false;
-
+        double lastVelocity = 0;
         while (opModeIsActive() && runtime.seconds() <= TIMEOUT_SECONDS && count < MAX_SHOTS) {
             // 3. Read hardware velocity once per loop cycle
             double currentVelocity = flyWheel.getVelocity();
@@ -87,12 +87,15 @@ public class MainAuto2 extends LinearOpMode {
             if (currentVelocity >= FIRE_THRESHOLD && !launching) {
                 crServo_paddle.setPower(-1.0);
                 launching = true;
+                lastVelocity = currentVelocity;
             }
             // Stop feeding and count the shot when velocity dips
-            else if (currentVelocity < DROP_THRESHOLD && launching) {
-                crServo_paddle.setPower(0.0);
-                launching = false;
-                count++;
+            if (launching) {
+                double delta = currentVelocity - lastVelocity;
+                if (delta >= DROP_THRESHOLD) {
+                    crServo_paddle.setPower(0);
+                    ++count;
+                }
             }
 
             // 4. Update telemetry using cached values
@@ -110,7 +113,7 @@ public class MainAuto2 extends LinearOpMode {
     public void move(String direction, double rev) {
         // Directions are (Forward = "f", Backward = "b", Left = "l", Right = "r")
         double numRevs = rev;
-        double numTicks = numRevs * TICKS_PER_REV;
+        double numTicks = numRevs * TICKS_PER_REV_WHEELS;
         int axialM = 1;
         int lateralR = 1;
         int lateralL = 1;

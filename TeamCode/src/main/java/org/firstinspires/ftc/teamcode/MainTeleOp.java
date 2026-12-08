@@ -61,6 +61,7 @@ public class MainTeleOp extends LinearOpMode {
     private DcMotorEx flyWheel = null;
     double oldflywheelDist = 0;
     double oldtime = 0;
+    public static final double TARGET_TICKS_PER_SECOND = 1112;
 
     @Override
     public void runOpMode() {
@@ -130,7 +131,7 @@ public class MainTeleOp extends LinearOpMode {
 
 
             if (IntakeToggle) {
-                flyWheel.setPower(pid(0.012, 0.007, oldflywheelDist, oldtime, 1112 - flyWheel.getVelocity(), runtime.milliseconds()));
+                flyWheel.setPower(pid(0.012, 0.007, oldflywheelDist, oldtime, TARGET_TICKS_PER_SECOND  - flyWheel.getVelocity(), runtime.milliseconds()));
                 if (gamepad1.y) {
                     crServo_Left.setPower(-0.25);
                     crServo_Right.setPower(0.25);
@@ -151,7 +152,7 @@ public class MainTeleOp extends LinearOpMode {
             }
 
             oldtime = runtime.milliseconds();
-            oldflywheelDist = 1139 - flyWheel.getVelocity();
+            oldflywheelDist = TARGET_TICKS_PER_SECOND - flyWheel.getVelocity();
 
             if (gamepad1.right_trigger_pressed) {
                 crServo_paddle.setPower(-1);
