@@ -33,7 +33,10 @@ import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotor;
+import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.util.ElapsedTime;
+
+import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 
 
 @Autonomous(name="MainAuto2", group="Linear OpMode")
@@ -50,13 +53,31 @@ public class MainAuto2 extends LinearOpMode {
     private CRServo crServo_Left;
     private CRServo crServo_Right;
     private CRServo crServo_paddle;
-    private DcMotor flyWheel = null;
+    private DcMotorEx flyWheel = null;
     private static final double TICKS_PER_REV = 537.7;
     private double speed = 0.5;
 
+    private static double CalcFlywheelVel(double rpm)
+    {
+        return (rpm / 60.0) * 2 * Math.PI;
+    }
+
+    public void launch() {
+        double fwv = CalcFlywheelVel(3000);
+        flyWheel.setVelocity(4.6, AngleUnit.RADIANS);
+        while (true) {
+            telemetry.addData("Flywheel Velocity", flyWheel.getVelocity());
+            telemetry.update();
+            if (flyWheel.getVelocity() < 1200 && flyWheel.getVelocity() > 1100) {
+                crServo_paddle.setPower(-1);
+            } else {
+                crServo_paddle.setPower(0);
+            }
+        }
+    }
 
     public void move(String direction, double rev) {
-        //Directions are (Forward = "f", Backward = "b", Left = "l", Right = "r")
+        // Directions are (Forward = "f", Backward = "b", Left = "l", Right = "r")
         double numRevs = rev;
         double numTicks = numRevs * TICKS_PER_REV;
         int axialM = 1;
@@ -165,7 +186,7 @@ public class MainAuto2 extends LinearOpMode {
         crServo_Left = hardwareMap.get(CRServo.class, "servo_right");
         crServo_Right = hardwareMap.get(CRServo.class, "servo_left");
         crServo_paddle = hardwareMap.get(CRServo.class, "servo_paddle");
-        flyWheel = hardwareMap.get(DcMotor.class, "Flywheel_Motor");
+        flyWheel = hardwareMap.get(DcMotorEx.class, "Flywheel_Motor");
 
         frontLeftDrive.setDirection(DcMotor.Direction.REVERSE);
         backLeftDrive.setDirection(DcMotor.Direction.REVERSE);
@@ -174,14 +195,17 @@ public class MainAuto2 extends LinearOpMode {
         Intake_Motor.setDirection(DcMotor.Direction.FORWARD);
         flyWheel.setDirection(DcMotor.Direction.FORWARD);
 
+        launch();
+
         // Wait for the game to start (driver presses START)
         telemetry.addData("Status", "Initialized");
+        telemetry.addData("Flywheel Velocity", flyWheel.getVelocity());
         telemetry.update();
 
         waitForStart();
         runtime.reset();
 
-        move("f", 7);
+        //move("f", 7);
         //move("l", 0.3);
         //move("b", 0.3);
         //move("l", 0.3);
