@@ -34,6 +34,7 @@ import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
+import com.qualcomm.robotcore.hardware.PIDFCoefficients;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
@@ -61,6 +62,14 @@ public class MainAuto2 extends LinearOpMode {
     private double LastFlywheelVelocity = 0.0;
 
 
+    enum State
+    {
+
+        SpinningUp,
+        Shooting
+    };
+
+    private State curState = State.SpinningUp;
 
 
     // The launch method will automatically fire 4 balls, always spinning the flywheel. It should stop after 4 and stop transfer
@@ -69,9 +78,9 @@ public class MainAuto2 extends LinearOpMode {
         // 1. Define clear thresholds so target > fire > drop
         final double TARGET_VELOCITY = MainTeleOp.TARGET_TICKS_PER_SECOND;
         final double FIRE_THRESHOLD = TARGET_VELOCITY-50;
-        final double DROP_THRESHOLD = 50;
-        final int MAX_SHOTS = 4;
+        final double DROP_THRESHOLD = 30;
         final double TIMEOUT_SECONDS = 20.0;
+        final int MAX_SHOTS = 4;
 
         // 2. Initialize state and reset counters
         flyWheel.setVelocity(TARGET_VELOCITY);
@@ -79,30 +88,31 @@ public class MainAuto2 extends LinearOpMode {
         count = 0;
         boolean launching = false;
         double lastVelocity = 0;
+        boolean initial_spin = false;
+
         while (opModeIsActive() && runtime.seconds() <= TIMEOUT_SECONDS && count < MAX_SHOTS) {
             // 3. Read hardware velocity once per loop cycle
             double currentVelocity = flyWheel.getVelocity();
-
-            // Feed when flywheel is up to speed
-            if (currentVelocity >= FIRE_THRESHOLD && !launching) {
-                crServo_paddle.setPower(-1.0);
-                launching = true;
-                lastVelocity = currentVelocity;
-            }
-            // Stop feeding and count the shot when velocity dips
-            if (launching) {
-                double delta = currentVelocity - lastVelocity;
-                if (delta >= DROP_THRESHOLD) {
+            if (curState == State.SpinningUp) {
+                if (currentVelocity >= TARGET_VELOCITY-20) {
+                            curState = State.Shooting;
+                            crServo_paddle.setPower(-1.0);
+                }
+            } else if (curState == State.Shooting) {
+                // Feed when flywheel is up to speed
+                if (currentVelocity <= TARGET_VELOCITY - DROP_THRESHOLD) {
                     crServo_paddle.setPower(0);
-                    ++count;
+                    count++;
+                    curState = State.SpinningUp;
                 }
             }
-
             // 4. Update telemetry using cached values
             telemetry.addData("Time Elapsed", "%.1f s", runtime.seconds());
             telemetry.addData("Flywheel Velocity", "%.0f", currentVelocity);
             telemetry.addData("Shot Count", "%d / %d", count, MAX_SHOTS);
+            telemetry.addData("State: ", "%s", curState.toString());
             telemetry.update();
+
         }
 
         // 5. Ensure all actuators stop safely on exit or timeout
@@ -238,6 +248,11 @@ public class MainAuto2 extends LinearOpMode {
 
         waitForStart();
         runtime.reset();
+
+        PIDFCoefficients pidf = flyWheel.getPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER);
+        pidf.i = 0;
+        pidf.d = 0;
+        flyWheel.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, pidf);
 
         launch();
         //move("f", 7);
