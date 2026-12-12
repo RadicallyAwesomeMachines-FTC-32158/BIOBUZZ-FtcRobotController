@@ -34,6 +34,7 @@ import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
+import com.qualcomm.robotcore.hardware.PIDFCoefficients;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
@@ -54,52 +55,65 @@ public class MainAuto2 extends LinearOpMode {
     private CRServo crServo_Right;
     private CRServo crServo_paddle;
     private DcMotorEx flyWheel = null;
-    private static final double TICKS_PER_REV = 537.7;
+    private static final double TICKS_PER_REV_WHEELS = 537.7;
+    private static final double TICKS_PER_REV_FLYWHEEL = 28;
     private double speed = 0.5;
     private int count = 0;
     private double LastFlywheelVelocity = 0.0;
-    private static double CalcFlywheelVel(double rpm)
+
+
+    enum State
     {
-        return (rpm / 60.0) * 2 * Math.PI;
-    }
+
+        SpinningUp,
+        Shooting
+    };
+
+    private State curState = State.SpinningUp;
+
 
     // The launch method will automatically fire 4 balls, always spinning the flywheel. It should stop after 4 and stop transfer
     // when another ball is loaded. Not sure if we should use radians or ticks for velocity.
     public void launch() {
         // 1. Define clear thresholds so target > fire > drop
-        final double TARGET_VELOCITY = 1000.0;
-        final double FIRE_THRESHOLD = 950.0;
-        final double DROP_THRESHOLD = 700.0;
-        final int MAX_SHOTS = 4;
+        //final double TARGET_VELOCITY = MainTeleOp.TARGET_TICKS_PER_SECOND;
+        final double TARGET_VELOCITY = 1000;
+        final double FIRE_THRESHOLD = TARGET_VELOCITY-50;
+        final double DROP_THRESHOLD = 10;
         final double TIMEOUT_SECONDS = 20.0;
+        final int MAX_SHOTS = 4;
 
         // 2. Initialize state and reset counters
         flyWheel.setVelocity(TARGET_VELOCITY);
         runtime.reset();
         count = 0;
         boolean launching = false;
+        double lastVelocity = 0;
+        boolean initial_spin = false;
 
         while (opModeIsActive() && runtime.seconds() <= TIMEOUT_SECONDS && count < MAX_SHOTS) {
             // 3. Read hardware velocity once per loop cycle
             double currentVelocity = flyWheel.getVelocity();
-
-            // Feed when flywheel is up to speed
-            if (currentVelocity >= FIRE_THRESHOLD && !launching) {
-                crServo_paddle.setPower(-1.0);
-                launching = true;
+            if (curState == State.SpinningUp) {
+                if (currentVelocity >= TARGET_VELOCITY-20 && runtime.seconds() >= 8.0) {
+                    curState = State.Shooting;
+                    crServo_paddle.setPower(-1.0);
+                }
+            } else if (curState == State.Shooting) {
+                // Feed when flywheel is up to speed
+                if (currentVelocity <= TARGET_VELOCITY - DROP_THRESHOLD && runtime.seconds() >= 8.0) {
+                    crServo_paddle.setPower(0);
+                    //count++;
+                    curState = State.SpinningUp;
+                }
             }
-            // Stop feeding and count the shot when velocity dips
-            else if (currentVelocity < DROP_THRESHOLD && launching) {
-                crServo_paddle.setPower(0.0);
-                launching = false;
-                count++;
-            }
-
             // 4. Update telemetry using cached values
             telemetry.addData("Time Elapsed", "%.1f s", runtime.seconds());
             telemetry.addData("Flywheel Velocity", "%.0f", currentVelocity);
             telemetry.addData("Shot Count", "%d / %d", count, MAX_SHOTS);
+            telemetry.addData("State: ", "%s", curState.toString());
             telemetry.update();
+
         }
 
         // 5. Ensure all actuators stop safely on exit or timeout
@@ -110,7 +124,7 @@ public class MainAuto2 extends LinearOpMode {
     public void move(String direction, double rev) {
         // Directions are (Forward = "f", Backward = "b", Left = "l", Right = "r")
         double numRevs = rev;
-        double numTicks = numRevs * TICKS_PER_REV;
+        double numTicks = numRevs * TICKS_PER_REV_WHEELS;
         int axialM = 1;
         int lateralR = 1;
         int lateralL = 1;
@@ -226,6 +240,8 @@ public class MainAuto2 extends LinearOpMode {
         Intake_Motor.setDirection(DcMotor.Direction.FORWARD);
         flyWheel.setDirection(DcMotor.Direction.FORWARD);
 
+        flyWheel.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+
 
         // Wait for the game to start (driver presses START)
         telemetry.addData("Status", "Initialized");
@@ -235,7 +251,12 @@ public class MainAuto2 extends LinearOpMode {
 
         waitForStart();
         runtime.reset();
-
+/*
+        PIDFCoefficients pidf = flyWheel.getPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER);
+        pidf.i = 0;
+        pidf.d = 0;
+        flyWheel.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, pidf);
+*/
         launch();
         //move("f", 7);
         //move("l", 0.3);
@@ -250,7 +271,7 @@ public class MainAuto2 extends LinearOpMode {
 
         // number of revolutions the wheels will rotate
 
-       while (opModeIsActive()) {
+        while (opModeIsActive()) {
             /*
             telemetry.addData("Status", "Run Time: " + runtime.toString());
             telemetry.addData("Front left/Right", "%4.2f, %4.2f", frontLeftPower, frontRightPower);
