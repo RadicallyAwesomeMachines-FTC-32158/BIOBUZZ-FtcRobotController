@@ -132,10 +132,11 @@ public class MainAuto2 extends LinearOpMode {
         double backLeftPower = axial - lateral + yaw;
         double backRightPower = axial + lateral - yaw;
 
-        frontLeftDrive.setPower(frontLeftPower);
-        frontRightDrive.setPower(frontRightPower);
-        backLeftDrive.setPower(backLeftPower);
-        backRightDrive.setPower(backRightPower);
+        double power = 0.5;
+        frontLeftDrive.setPower(power);
+        frontRightDrive.setPower(power);
+        backLeftDrive.setPower(power);
+        backRightDrive.setPower(power);
 
         while (opModeIsActive() &&
                 (frontLeftDrive.isBusy() || frontRightDrive.isBusy() || backLeftDrive.isBusy() || backRightDrive.isBusy())) {
@@ -195,7 +196,7 @@ public class MainAuto2 extends LinearOpMode {
         Intake_Motor.setDirection(DcMotor.Direction.FORWARD);
         flyWheel.setDirection(DcMotor.Direction.FORWARD);
 
-        launch();
+        //launch();
 
         // Wait for the game to start (driver presses START)
         telemetry.addData("Status", "Initialized");
@@ -205,11 +206,10 @@ public class MainAuto2 extends LinearOpMode {
         waitForStart();
         runtime.reset();
 
-        //move("f", 7);
-        //move("l", 0.3);
-        //move("b", 0.3);
-        //move("l", 0.3);
-
+        move("f", 7);
+        move("l", 0.3);
+        move("b", 0.3);
+        move("r", 0.3);
 
         frontLeftDrive.setPower(0.0);
         frontRightDrive.setPower(0.0);
