@@ -29,6 +29,7 @@
 
 package org.firstinspires.ftc.teamcode;
 
+import com.acmerobotics.dashboard.config.Config;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.hardware.CRServo;
@@ -37,9 +38,13 @@ import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.PIDFCoefficients;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
+import com.acmerobotics.dashboard.FtcDashboard;
+import com.acmerobotics.dashboard.telemetry.MultipleTelemetry;
+
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 
-
+//@Config enables access to public static members from FTC Dashboard.
+@Config
 @Autonomous(name="MainAuto2", group="Linear OpMode")
 // @Disabled
 public class MainAuto2 extends LinearOpMode {
@@ -239,6 +244,12 @@ public class MainAuto2 extends LinearOpMode {
         Intake_Motor.setDirection(DcMotor.Direction.FORWARD);
         flyWheel.setDirection(DcMotor.Direction.FORWARD);
 
+        // Fork telemetry - send one stream to FTC dashboard, the other to
+        // the standard driver station.
+        telemetry = new MultipleTelemetry(
+                telemetry,
+                FtcDashboard.getInstance().getTelemetry()
+        );
 
         // Wait for the game to start (driver presses START)
         telemetry.addData("Status", "Initialized");
