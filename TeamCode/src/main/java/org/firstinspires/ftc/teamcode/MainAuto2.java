@@ -76,10 +76,9 @@ public class MainAuto2 extends LinearOpMode {
     // when another ball is loaded. Not sure if we should use radians or ticks for velocity.
     public void launch() {
         // 1. Define clear thresholds so target > fire > drop
-        //final double TARGET_VELOCITY = MainTeleOp.TARGET_TICKS_PER_SECOND;
-        final double TARGET_VELOCITY = 1040;
+        final double TARGET_VELOCITY = MainTeleOp.TARGET_TICKS_PER_SECOND;
         final double FIRE_THRESHOLD = TARGET_VELOCITY-50;
-        final double DROP_THRESHOLD = 10;
+        final double DROP_THRESHOLD = 30;
         final double TIMEOUT_SECONDS = 20.0;
         final int MAX_SHOTS = 4;
 
@@ -95,15 +94,15 @@ public class MainAuto2 extends LinearOpMode {
             // 3. Read hardware velocity once per loop cycle
             double currentVelocity = flyWheel.getVelocity();
             if (curState == State.SpinningUp) {
-                if (currentVelocity >= TARGET_VELOCITY-20 && runtime.seconds() >= 8.0) {
-                    curState = State.Shooting;
-                    crServo_paddle.setPower(-1.0);
+                if (currentVelocity >= TARGET_VELOCITY-20) {
+                            curState = State.Shooting;
+                            crServo_paddle.setPower(-1.0);
                 }
             } else if (curState == State.Shooting) {
                 // Feed when flywheel is up to speed
-                if (currentVelocity <= TARGET_VELOCITY - DROP_THRESHOLD && runtime.seconds() >= 8.0) {
+                if (currentVelocity <= TARGET_VELOCITY - DROP_THRESHOLD) {
                     crServo_paddle.setPower(0);
-                    //count++;
+                    count++;
                     curState = State.SpinningUp;
                 }
             }
@@ -240,8 +239,6 @@ public class MainAuto2 extends LinearOpMode {
         Intake_Motor.setDirection(DcMotor.Direction.FORWARD);
         flyWheel.setDirection(DcMotor.Direction.FORWARD);
 
-        flyWheel.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-
 
         // Wait for the game to start (driver presses START)
         telemetry.addData("Status", "Initialized");
@@ -251,25 +248,27 @@ public class MainAuto2 extends LinearOpMode {
 
         waitForStart();
         runtime.reset();
-/*
+
         PIDFCoefficients pidf = flyWheel.getPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER);
         pidf.i = 0;
         pidf.d = 0;
         flyWheel.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, pidf);
-*/
+
         launch();
-        move("b", 1);
+        //move("f", 7);
         //move("l", 0.3);
         //move("b", 0.3);
         //move("l", 0.3);
 
+
+        frontLeftDrive.setPower(0.0);
         frontRightDrive.setPower(0.0);
         backLeftDrive.setPower(0.0);
         backRightDrive.setPower(0.0);
 
         // number of revolutions the wheels will rotate
 
-        while (opModeIsActive()) {
+       while (opModeIsActive()) {
             /*
             telemetry.addData("Status", "Run Time: " + runtime.toString());
             telemetry.addData("Front left/Right", "%4.2f, %4.2f", frontLeftPower, frontRightPower);
