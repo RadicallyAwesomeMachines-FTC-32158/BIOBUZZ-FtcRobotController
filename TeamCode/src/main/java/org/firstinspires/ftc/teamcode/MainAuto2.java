@@ -77,7 +77,7 @@ public class MainAuto2 extends LinearOpMode {
     public void launch() {
         // 1. Define clear thresholds so target > fire > drop
         //final double TARGET_VELOCITY = MainTeleOp.TARGET_TICKS_PER_SECOND;
-        final double TARGET_VELOCITY = 1000;
+        final double TARGET_VELOCITY = 1040;
         final double FIRE_THRESHOLD = TARGET_VELOCITY-50;
         final double DROP_THRESHOLD = 10;
         final double TIMEOUT_SECONDS = 20.0;
@@ -258,13 +258,11 @@ public class MainAuto2 extends LinearOpMode {
         flyWheel.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, pidf);
 */
         launch();
-        //move("f", 7);
+        move("b", 1);
         //move("l", 0.3);
         //move("b", 0.3);
         //move("l", 0.3);
 
-
-        frontLeftDrive.setPower(0.0);
         frontRightDrive.setPower(0.0);
         backLeftDrive.setPower(0.0);
         backRightDrive.setPower(0.0);

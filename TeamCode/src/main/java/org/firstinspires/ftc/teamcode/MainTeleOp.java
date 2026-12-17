@@ -61,7 +61,7 @@ public class MainTeleOp extends LinearOpMode {
     private DcMotorEx flyWheel = null;
     double oldflywheelDist = 0;
     double oldtime = 0;
-    public static final double TARGET_TICKS_PER_SECOND = 1112;
+    public static final double TARGET_TICKS_PER_SECOND = 1040;
 
     @Override
     public void runOpMode() {
@@ -102,8 +102,8 @@ public class MainTeleOp extends LinearOpMode {
         backRightDrive.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
 
         IMU imu = hardwareMap.get(IMU.class, "imu");
-        IMU.Parameters parameters = new IMU.Parameters(new RevHubOrientationOnRobot(RevHubOrientationOnRobot.LogoFacingDirection.RIGHT,
-                RevHubOrientationOnRobot.UsbFacingDirection.LEFT));
+        IMU.Parameters parameters = new IMU.Parameters(new RevHubOrientationOnRobot(RevHubOrientationOnRobot.LogoFacingDirection.LEFT,
+                RevHubOrientationOnRobot.UsbFacingDirection.UP));
         imu.initialize(parameters);
 
         imu.resetYaw();
