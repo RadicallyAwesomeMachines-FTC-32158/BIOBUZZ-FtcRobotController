@@ -29,14 +29,20 @@
 
 package org.firstinspires.ftc.teamcode;
 
+import com.acmerobotics.dashboard.FtcDashboard;
+import com.acmerobotics.dashboard.config.Config;
+import com.acmerobotics.dashboard.telemetry.MultipleTelemetry;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
+import com.qualcomm.robotcore.hardware.PIDFCoefficients;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
+import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 
+@Config
 @Autonomous(name="MainAuto2_No_Launch", group="Linear OpMode")
 // @Disabled
 public class MainAuto2_No_Launch extends LinearOpMode {
@@ -58,6 +64,7 @@ public class MainAuto2_No_Launch extends LinearOpMode {
     private int count = 0;
     private double LastFlywheelVelocity = 0.0;
 
+    // FTC Dashboard: http://192.168.43.1:8080/dash
 
     enum State
     {
@@ -68,20 +75,23 @@ public class MainAuto2_No_Launch extends LinearOpMode {
 
     private State curState = State.SpinningUp;
 
+    //public static double target_velocity = MainTeleOp.TARGET_TICKS_PER_SECOND;
+    public static double target_velocity = 1030;
+
+    public static double a = 1.5;
+
 
     // The launch method will automatically fire 4 balls, always spinning the flywheel. It should stop after 4 and stop transfer
     // when another ball is loaded. Not sure if we should use radians or ticks for velocity.
     public void launch() {
         // 1. Define clear thresholds so target > fire > drop
-        //final double TARGET_VELOCITY = MainTeleOp.TARGET_TICKS_PER_SECOND;
-        final double TARGET_VELOCITY = 1000;
-        final double FIRE_THRESHOLD = TARGET_VELOCITY-50;
-        final double DROP_THRESHOLD = 10;
+        final double FIRE_THRESHOLD = target_velocity-50;
+        final double DROP_THRESHOLD = 30;
         final double TIMEOUT_SECONDS = 20.0;
         final int MAX_SHOTS = 4;
 
         // 2. Initialize state and reset counters
-        flyWheel.setVelocity(TARGET_VELOCITY);
+        flyWheel.setVelocity(target_velocity);
         runtime.reset();
         count = 0;
         boolean launching = false;
@@ -92,13 +102,15 @@ public class MainAuto2_No_Launch extends LinearOpMode {
             // 3. Read hardware velocity once per loop cycle
             double currentVelocity = flyWheel.getVelocity();
             if (curState == State.SpinningUp) {
-                if (currentVelocity >= TARGET_VELOCITY-20 && runtime.seconds() >= 8.0) {
+                if (currentVelocity >= target_velocity-20 && currentVelocity <= target_velocity+20) {
                     curState = State.Shooting;
-                    crServo_paddle.setPower(-1.0);
+                    if (runtime.seconds() > 8.0) {
+                        crServo_paddle.setPower(-1.0);
+                    }
                 }
             } else if (curState == State.Shooting) {
                 // Feed when flywheel is up to speed
-                if (currentVelocity <= TARGET_VELOCITY - DROP_THRESHOLD && runtime.seconds() >= 8.0) {
+                if (currentVelocity <= target_velocity - DROP_THRESHOLD) {
                     crServo_paddle.setPower(0);
                     //count++;
                     curState = State.SpinningUp;
@@ -237,8 +249,10 @@ public class MainAuto2_No_Launch extends LinearOpMode {
         Intake_Motor.setDirection(DcMotor.Direction.FORWARD);
         flyWheel.setDirection(DcMotor.Direction.FORWARD);
 
-        flyWheel.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-
+        telemetry = new MultipleTelemetry(
+                telemetry,
+                FtcDashboard.getInstance().getTelemetry()
+        );
 
         // Wait for the game to start (driver presses START)
         telemetry.addData("Status", "Initialized");
@@ -248,17 +262,14 @@ public class MainAuto2_No_Launch extends LinearOpMode {
 
         waitForStart();
         runtime.reset();
-/*
-        PIDFCoefficients pidf = flyWheel.getPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER);
+
+        /* PIDFCoefficients pidf = flyWheel.getPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER);
         pidf.i = 0;
         pidf.d = 0;
         flyWheel.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, pidf);
-*/
+         */
 
-        move("f", 1);
-        //move("l", 0.3);
-        //move("b", 0.3);
-        //move("l", 0.3);
+        move("l", a);
 
         frontLeftDrive.setPower(0.0);
         frontRightDrive.setPower(0.0);

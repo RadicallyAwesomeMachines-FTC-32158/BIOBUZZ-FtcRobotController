@@ -75,7 +75,12 @@ public class MainAuto2 extends LinearOpMode {
 
     private State curState = State.SpinningUp;
 
-    public static double target_velocity = MainTeleOp.TARGET_TICKS_PER_SECOND;
+    //public static double target_velocity = MainTeleOp.TARGET_TICKS_PER_SECOND;
+    public static double target_velocity = 1030;
+
+    public static double a = 2;
+    public static double b = 5;
+    public static double c = 2.5;
 
     // The launch method will automatically fire 4 balls, always spinning the flywheel. It should stop after 4 and stop transfer
     // when another ball is loaded. Not sure if we should use radians or ticks for velocity.
@@ -98,15 +103,17 @@ public class MainAuto2 extends LinearOpMode {
             // 3. Read hardware velocity once per loop cycle
             double currentVelocity = flyWheel.getVelocity();
             if (curState == State.SpinningUp) {
-                if (currentVelocity >= target_velocity-20) {
+                if (currentVelocity >= target_velocity-20 && currentVelocity <= target_velocity+20) {
                             curState = State.Shooting;
-                            crServo_paddle.setPower(-1.0);
+                            if (runtime.seconds() > 8.0) {
+                                crServo_paddle.setPower(-1.0);
+                            }
                 }
             } else if (curState == State.Shooting) {
                 // Feed when flywheel is up to speed
                 if (currentVelocity <= target_velocity - DROP_THRESHOLD) {
                     crServo_paddle.setPower(0);
-                    count++;
+                    //count++;
                     curState = State.SpinningUp;
                 }
             }
@@ -264,10 +271,9 @@ public class MainAuto2 extends LinearOpMode {
          */
 
         launch();
-        //move("f", 7);
-        //move("l", 0.3);
-        //move("b", 0.3);
-        //move("l", 0.3);
+        move("b", a);
+        move("l", b);
+        move("b", c);
 
 
         frontLeftDrive.setPower(0.0);
